@@ -2,7 +2,7 @@
 
 // ── KONFIGURACE API KLÍČŮ ────────────────────────────────────────
 const API_KEYS = {
-  carto: 'cb1_5mcv_1_24554d7d1166f0b9aeefaab4', // Volitelné – veřejné CARTO raster dlaždice klíč nevyžadují
+  carto: 'cb1_5mcv_1_24554d7d1166f0b9aeefaab4',
   stadia: '94a324d5-95c3-4059-9bbf-abce14f4b362',
 };
 
