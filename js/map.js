@@ -1,5 +1,17 @@
 'use strict';
 
+// ── KONFIGURACE API KLÍČŮ ────────────────────────────────────────
+const API_KEYS = {
+  carto: '', // Volitelné – veřejné CARTO raster dlaždice klíč nevyžadují
+  stadia: 'cb1_5mcv_1_24554d7d1166f0b9aeefaab4',
+};
+
+function _withApiKey(url, key) {
+  if (!key) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}api_key=${encodeURIComponent(key)}`;
+}
+
 // ── KONFIGURACE WATERMARKU ────────────────────────────────────────
 // WATERMARK_MODE: 'text' = textový watermark (vždy funguje)
 //                 'png'  = logo ze css/ikonky/watermark.png
@@ -106,10 +118,18 @@ if (_rotatePlugin) {
 
 // ── PODKLADOVÉ MAPY ──────────────────────────────────────────────
 const ORTO_URL = 'https://ags.cuzk.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/tile/{z}/{y}/{x}';
+const CARTO_URL = _withApiKey(
+  'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_labels_under/{z}/{x}/{y}{r}.png',
+  API_KEYS.carto
+);
+const STADIA_LABELS_URL = _withApiKey(
+  'https://tiles.stadiamaps.com/tiles/stamen_toner_labels/{z}/{x}/{y}{r}.png',
+  API_KEYS.stadia
+);
 
 const TILES = {
   mapa: L.tileLayer(
-    'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_labels_under/{z}/{x}/{y}{r}.png',
+    CARTO_URL,
     { attribution: '© OpenStreetMap © CARTO', subdomains: 'abcd', maxZoom: 20, minZoom: 8, crossOrigin: 'anonymous' }
   ),
   orto: L.tileLayer(
@@ -128,7 +148,7 @@ const ORTO_FALLBACK = L.tileLayer(
 
 // Popisky ulic + čísla budov nad ortofoto
 const ORTO_LABELS = L.tileLayer(
-  'https://tiles.stadiamaps.com/tiles/stamen_toner_labels/{z}/{x}/{y}{r}.png?api_key=94a324d5-95c3-4059-9bbf-abce14f4b362',
+  STADIA_LABELS_URL,
   {
     attribution: '© Stamen Design, © OpenStreetMap, © Stadia Maps',
     maxZoom: 20, minZoom: 8,
