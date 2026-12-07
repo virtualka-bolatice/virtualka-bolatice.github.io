@@ -6,6 +6,9 @@ const API_KEYS = {
   stadia: '94a324d5-95c3-4059-9bbf-abce14f4b362',
 };
 
+const ORTO_MAX_ZOOM = 19;
+const MAPA_MAX_ZOOM = ORTO_MAX_ZOOM - 1; // o jeden stupeň oddálenější než orto (18)
+
 function _withCartoKey(url, key) {
   if (!key) return url;
   const sep = url.includes('?') ? '&' : '?';
@@ -136,20 +139,20 @@ const STADIA_LABELS_URL = _withStadiaKey(
 const TILES = {
   mapa: L.tileLayer(
     CARTO_URL,
-    { attribution: '© OpenStreetMap © CARTO', maxZoom: 20, minZoom: 8, crossOrigin: 'anonymous' }
+    { attribution: '© OpenStreetMap © CARTO', maxZoom: MAPA_MAX_ZOOM, minZoom: 8, crossOrigin: 'anonymous' }
   ),
   orto: L.tileLayer(
     ORTO_URL,
     {
       attribution: '© <a href="https://www.cuzk.cz" target="_blank" rel="noopener">ČÚZK</a> Ortofotomapa ČR',
-      maxZoom: 20, minZoom: 8, crossOrigin: 'anonymous'
+      maxZoom: ORTO_MAX_ZOOM, minZoom: 8, crossOrigin: 'anonymous'
     }
   ),
 };
 
 const ORTO_FALLBACK = L.tileLayer(
   'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-  { attribution: '© Esri World Imagery (záloha)', maxZoom: 20, minZoom: 8, crossOrigin: 'anonymous' }
+  { attribution: '© Esri World Imagery (záloha)', maxZoom: ORTO_MAX_ZOOM, minZoom: 8, crossOrigin: 'anonymous' }
 );
 
 // Popisky ulic + čísla budov nad ortofoto
@@ -157,7 +160,7 @@ const ORTO_LABELS = L.tileLayer(
   STADIA_LABELS_URL,
   {
     attribution: '© Stamen Design, © OpenStreetMap, © Stadia Maps',
-    maxZoom: 20, minZoom: 8,
+    maxZoom: ORTO_MAX_ZOOM, minZoom: 8,
     opacity: 0.85,
     crossOrigin: 'anonymous',
     pane: 'labelsPane'
@@ -211,7 +214,7 @@ TILES.orto.on('tileerror', () => {
 });
 
 TILES.mapa.addTo(map);
-map.setMaxZoom(20);
+map.setMaxZoom(MAPA_MAX_ZOOM);
 
 function setTile(key) {
   if (activeTile === key) return;
@@ -220,7 +223,9 @@ function setTile(key) {
   activeTile = key;
   ortoFallbackActive = false;
   TILES[key].addTo(map);
-  map.setMaxZoom(key === 'orto' ? 19 : 20);
+  const nextMaxZoom = key === 'orto' ? ORTO_MAX_ZOOM : MAPA_MAX_ZOOM;
+  map.setMaxZoom(nextMaxZoom);
+  if (map.getZoom() > nextMaxZoom) map.setZoom(nextMaxZoom);
   if (key === 'orto') { if (!map.hasLayer(ORTO_LABELS)) ORTO_LABELS.addTo(map); }
   else { if (map.hasLayer(ORTO_LABELS)) map.removeLayer(ORTO_LABELS); }
   if (typeof qgisLayers !== 'undefined') qgisLayers.forEach(l => { if (l.visible && l.leaflet) l.leaflet.bringToFront(); });
