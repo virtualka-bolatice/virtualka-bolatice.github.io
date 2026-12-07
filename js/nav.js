@@ -659,25 +659,28 @@ function _onTrack(pos) {
 
   if(_followMode) map.setView([lat,lng],Math.max(map.getZoom(),_ZOOM_NAV),{animate:true,duration:0.4});
 
-  // Cíl
-  if(_trackTarget){
-    const d=_haversine([rawLat,rawLng],[_trackTarget.lat,_trackTarget.lng]);
-    if(d<=ARRIVE_M){
-      _stopTracking();
-      _removeHeadingCone();
-      _showArrivedModal(_trackTarget.name);
-      return;
-    }
-  }
-
   // Progress
+  let remDist = null;
   if(_activeFullCoords.length>1){
     const {idx,trimmed}=_trimRoute(_activeFullCoords,lat,lng);
     const done=_activeFullCoords.slice(0,idx+1);
     _redrawProgress(done,trimmed);
-    const remDist=_polyLen(trimmed);
+    remDist=_polyLen(trimmed);
     const remSec=_navMode==='driving'?Math.round(remDist/(_avgSpeedMS||13.9)):Math.round(remDist/WALK_SPEED_MS);
     _remDist=remDist; _updateWidget(remSec,remDist);
+  }
+
+  // Cíl
+  if(_trackTarget){
+    const d=_haversine([rawLat,rawLng],[_trackTarget.lat,_trackTarget.lng]);
+    const reachedEndOfRoute = remDist !== null && remDist <= ARRIVE_M && d <= ARRIVE_M * 2;
+    if(d<=ARRIVE_M || reachedEndOfRoute){
+      const destName = _trackTarget.name;
+      _stopTracking();
+      _removeHeadingCone();
+      _showArrivedModal(destName);
+      return;
+    }
   }
 }
 
@@ -685,20 +688,36 @@ function _onTrack(pos) {
 //  PŘÍJEZDOVÝ MODAL — statistiky po dosažení cíle
 // ════════════════════════════════════════════════════════════════
 function _showArrivedModal(destName) {
-  const elapsed = _navStartTime ? Math.round((Date.now() - _navStartTime) / 1000) : null;
+  const elapsed = _navStartTime ? Math.max(1, Math.round((Date.now() - _navStartTime) / 1000)) : null;
   const dist    = _navTotalDist || 0;
 
-  document.getElementById('nar-dest-name').textContent = destName || 'Cíl';
-  document.getElementById('nar-time').textContent = elapsed ? _fmtDur(elapsed) : '–';
-  document.getElementById('nar-dist').textContent = dist > 0 ? _fmtDist(dist) : '–';
-  document.getElementById('nar-mode').textContent = _navMode === 'driving' ? '🚗 Auto' : '🚶 Pěšky';
+  const nameEl = document.getElementById('nar-dest-name');
+  const timeEl = document.getElementById('nar-time');
+  const distEl = document.getElementById('nar-dist');
+  const modeEl = document.getElementById('nar-mode');
+  const modal  = document.getElementById('nav-arrived-modal');
 
-  const modal = document.getElementById('nav-arrived-modal');
-  if (modal) modal.classList.add('on');
+  if (nameEl) nameEl.textContent = destName || 'Cíl';
+  if (timeEl) timeEl.textContent = elapsed ? _fmtDur(elapsed) : '–';
+  if (distEl) distEl.textContent = dist > 0 ? _fmtDist(dist) : '–';
+  if (modeEl) modeEl.textContent = _navMode === 'driving' ? '🚗 Auto' : '🚶 Pěšky';
+
+  if (modal) {
+    modal.classList.add('on');
+    modal.style.display = 'flex';
+    modal.style.opacity = '1';
+    modal.style.visibility = 'visible';
+  }
 }
 
 function closeArrivedModal() {
-  document.getElementById('nav-arrived-modal')?.classList.remove('on');
+  const modal = document.getElementById('nav-arrived-modal');
+  if (modal) {
+    modal.classList.remove('on');
+    modal.style.display = '';
+    modal.style.opacity = '';
+    modal.style.visibility = '';
+  }
   clearNav();
 }
 
@@ -721,7 +740,13 @@ function clearNav() {
   _removePick(); _navPickActive=false; map.off('click',_onMapPick);
   map.getContainer().style.cursor='';
   document.getElementById('nav-widget')?.classList.remove('on');
-  document.getElementById('nav-arrived-modal')?.classList.remove('on');
+  const modal = document.getElementById('nav-arrived-modal');
+  if (modal) {
+    modal.classList.remove('on');
+    modal.style.display = '';
+    modal.style.opacity = '';
+    modal.style.visibility = '';
+  }
   document.getElementById('fab-nav')?.classList.remove('on');
   document.getElementById('nav-confirm')?.classList.remove('on');
   document.getElementById('nav-mode-picker')?.classList.remove('on');
