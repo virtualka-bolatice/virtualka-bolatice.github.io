@@ -6,7 +6,13 @@ const API_KEYS = {
   stadia: '94a324d5-95c3-4059-9bbf-abce14f4b362',
 };
 
-function _withApiKey(url, key) {
+function _withCartoKey(url, key) {
+  if (!key) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}key=${encodeURIComponent(key)}`;
+}
+
+function _withStadiaKey(url, key) {
   if (!key) return url;
   const sep = url.includes('?') ? '&' : '?';
   return `${url}${sep}api_key=${encodeURIComponent(key)}`;
@@ -118,11 +124,11 @@ if (_rotatePlugin) {
 
 // ── PODKLADOVÉ MAPY ──────────────────────────────────────────────
 const ORTO_URL = 'https://ags.cuzk.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/tile/{z}/{y}/{x}';
-const CARTO_URL = _withApiKey(
-  'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_labels_under/{z}/{x}/{y}{r}.png',
+const CARTO_URL = _withCartoKey(
+  'https://basemaps.cartocdn.com/rastertiles/voyager_labels_under/{z}/{x}/{y}{r}.png',
   API_KEYS.carto
 );
-const STADIA_LABELS_URL = _withApiKey(
+const STADIA_LABELS_URL = _withStadiaKey(
   'https://tiles.stadiamaps.com/tiles/stamen_toner_labels/{z}/{x}/{y}{r}.png',
   API_KEYS.stadia
 );
@@ -130,7 +136,7 @@ const STADIA_LABELS_URL = _withApiKey(
 const TILES = {
   mapa: L.tileLayer(
     CARTO_URL,
-    { attribution: '© OpenStreetMap © CARTO', subdomains: 'abcd', maxZoom: 20, minZoom: 8, crossOrigin: 'anonymous' }
+    { attribution: '© OpenStreetMap © CARTO', maxZoom: 20, minZoom: 8, crossOrigin: 'anonymous' }
   ),
   orto: L.tileLayer(
     ORTO_URL,
